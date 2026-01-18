@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: '@name@'
+    version: '@version@'
+
+  jackson:
+    serialization:
+      WRITE_DATES_AS_TIMESTAMPS: false
+
+logging:
+  level:
+    com.hw: INFO
