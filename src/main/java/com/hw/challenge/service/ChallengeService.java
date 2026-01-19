@@ -25,6 +25,22 @@ public class ChallengeService {
         return dataProvider.fetchPriceData(symbol, fromDate, toDate);
     }
 
+
+    /**
+     * Refactor:
+     * 1. A bestscenario listát vissza lehetne adni lambda függvénnyel (stream)
+     * 2. A monthOverMonthChange lista kinyerését függvénybe lehetne szervezni:
+     * pl. extractMonthOverMonthChanges(historicalData);
+     * <p>
+     * Tesztelés
+     * Unit-teszt:
+     * 1. YahooFinanceClient mockolása, hogy kontrollált értékeket tudjunk visszakapni, és így ellenőrizni a logikát.
+     * 2. A monthOverMonthChanges tesztelése a hónapok határainál.
+     * 3. A statisztikák ellenőrzése.
+     * <p>
+     * Integrációs teszt:
+     * Ellenőrizni, hogy visszatér-e a JSON az adatokkal 121 db-al
+     */
     public List<BigDecimal> getProjectedAssetData(String symbol) {
         log.info("Generating projected price data for {}", symbol);
 
@@ -47,7 +63,7 @@ public class ChallengeService {
             }
         }
 
-        // edge case kizárása
+        // határeset kizárása
         if (monthOverMonthChanges.isEmpty()) {
             return List.of(historicalData.get(historicalData.size() - 1).getClosePrice());
         }
@@ -74,7 +90,7 @@ public class ChallengeService {
             endingValues.add(currentPrice);
         }
 
-        // Eredmények kinyerése log-ra(low, median), return listába(high)
+        // Eredmények kinyerése log-ra(lowest, median, highest), return listába(a legnagyobb highest)
         Collections.sort(endingValues);
         BigDecimal lowest = endingValues.get(0);
         BigDecimal highest = endingValues.get(endingValues.size() - 1);
@@ -82,6 +98,7 @@ public class ChallengeService {
 
         log.info("Projection statistics for {}: Lowest ending value: {}, Median ending value: {}, Highest ending value: {}",
                 symbol, lowest, median, highest);
+
 
         List<BigDecimal> bestScenario = scenarios.get(0);
         for (List<BigDecimal> scenario : scenarios) {
