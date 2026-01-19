@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -24,7 +25,23 @@ public class ChallengeService {
     
     public List<BigDecimal> getProjectedAssetData(String symbol) {
         log.info("Generating projected price data for {}", symbol);
-        // TODO Implement getProjectedAssetData()
-        return List.of();
+        List<Pricing> historicalData = dataProvider.fetchPriceData(symbol, LocalDate.now().minusYears(5), LocalDate.now());
+
+        List<BigDecimal> monthOverMonthChanges = new ArrayList<>();
+        if (historicalData.size() < 2) {
+            return monthOverMonthChanges;
+        }
+
+        Pricing lastPricing = historicalData.get(0);
+        for (int i = 1; i < historicalData.size(); i++) {
+            Pricing currentPricing = historicalData.get(i);
+            if (currentPricing.getTradeDate().getMonth() != lastPricing.getTradeDate().getMonth()) {
+                BigDecimal change = currentPricing.getClosePrice().subtract(lastPricing.getClosePrice());
+                monthOverMonthChanges.add(change);
+                lastPricing = currentPricing;
+            }
+        }
+
+        return monthOverMonthChanges;
     }
 }
