@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 @Service
 @Slf4j
@@ -22,14 +23,17 @@ public class ChallengeService {
         log.info("Fetching historical price data for {}", symbol);
         return dataProvider.fetchPriceData(symbol, fromDate, toDate);
     }
-    
+
     public List<BigDecimal> getProjectedAssetData(String symbol) {
         log.info("Generating projected price data for {}", symbol);
+
+        // Kérdezzük le az adatokat
         List<Pricing> historicalData = dataProvider.fetchPriceData(symbol, LocalDate.now().minusYears(5), LocalDate.now());
 
+        // 1. Hónapos változás 5 évre visszamenőleg
         List<BigDecimal> monthOverMonthChanges = new ArrayList<>();
-        if (historicalData.size() < 2) {
-            return monthOverMonthChanges;
+        if (historicalData.isEmpty()) {
+            return List.of();
         }
 
         Pricing lastPricing = historicalData.get(0);
@@ -41,7 +45,22 @@ public class ChallengeService {
                 lastPricing = currentPricing;
             }
         }
+        if (monthOverMonthChanges.isEmpty()) {
+            return List.of(historicalData.get(historicalData.size() - 1).getClosePrice());
+        }
 
-        return monthOverMonthChanges;
+        // 2. Projected lista 10 évre(120 hónap) előre, randomizálva a változás
+        List<BigDecimal> projected10YPrices = new ArrayList<>();
+        BigDecimal currentPrice = historicalData.get(historicalData.size() - 1).getClosePrice();
+        projected10YPrices.add(currentPrice);
+
+        Random random = new Random();
+        for (int i = 0; i < 120; i++) {
+            BigDecimal randomChange = monthOverMonthChanges.get(random.nextInt(monthOverMonthChanges.size()));
+            currentPrice = currentPrice.add(randomChange);
+            projected10YPrices.add(currentPrice);
+        }
+
+        return projected10YPrices;
     }
 }
