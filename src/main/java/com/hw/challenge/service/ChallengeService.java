@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -45,22 +46,51 @@ public class ChallengeService {
                 lastPricing = currentPricing;
             }
         }
+
+        // edge case kizárása
         if (monthOverMonthChanges.isEmpty()) {
             return List.of(historicalData.get(historicalData.size() - 1).getClosePrice());
         }
 
-        // 2. Projected lista 10 évre(120 hónap) előre, randomizálva a változás
-        List<BigDecimal> projected10YPrices = new ArrayList<>();
-        BigDecimal currentPrice = historicalData.get(historicalData.size() - 1).getClosePrice();
-        projected10YPrices.add(currentPrice);
 
+        BigDecimal startingPrice = historicalData.get(historicalData.size() - 1).getClosePrice();
         Random random = new Random();
-        for (int i = 0; i < 120; i++) {
-            BigDecimal randomChange = monthOverMonthChanges.get(random.nextInt(monthOverMonthChanges.size()));
-            currentPrice = currentPrice.add(randomChange);
-            projected10YPrices.add(currentPrice);
+        List<List<BigDecimal>> scenarios = new ArrayList<>();
+        List<BigDecimal> endingValues = new ArrayList<>();
+
+        // 3.
+        // 100 szcenárió generálása
+        for (int s = 0; s < 100; s++) {
+            List<BigDecimal> scenario = new ArrayList<>();
+            scenario.add(startingPrice);
+            BigDecimal currentPrice = startingPrice;
+            // randomizálva a változás
+            for (int i = 0; i < 120; i++) {
+                BigDecimal randomChange = monthOverMonthChanges.get(random.nextInt(monthOverMonthChanges.size()));
+                currentPrice = currentPrice.add(randomChange);
+                scenario.add(currentPrice);
+            }
+            scenarios.add(scenario);
+            endingValues.add(currentPrice);
         }
 
-        return projected10YPrices;
+        // Eredmények kinyerése log-ra(low, median), return listába(high)
+        Collections.sort(endingValues);
+        BigDecimal lowest = endingValues.get(0);
+        BigDecimal highest = endingValues.get(endingValues.size() - 1);
+        BigDecimal median = endingValues.get(endingValues.size() / 2);
+
+        log.info("Projection statistics for {}: Lowest ending value: {}, Median ending value: {}, Highest ending value: {}",
+                symbol, lowest, median, highest);
+
+        List<BigDecimal> bestScenario = scenarios.get(0);
+        for (List<BigDecimal> scenario : scenarios) {
+            if (scenario.get(scenario.size() - 1).compareTo(highest) == 0) {
+                bestScenario = scenario;
+                break;
+            }
+        }
+
+        return bestScenario;
     }
 }
